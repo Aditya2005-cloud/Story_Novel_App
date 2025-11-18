@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - StoryVerse{% endblock %}
+{% block content %}
+<div class="text-center mb-5">
+    <h2 class="glow-text mb-2"> Admin Dashboard</h2>
+    <p class="text-muted">Manage reports, users, and content</p>
+</div>
+
+<!-- Reported Posts & Comments Section -->
+<div class="card mb-5 shadow-lg">
+    <div class="card-body">
+        <h4 class="glow-text mb-4">⚠️ Reported Posts & Comments</h4>
+        
+        {% if reports %}
+            <div class="reports-list">
+                {% for report in reports %}
+                    <div class="card mb-3" style="background: linear-gradient(135deg, rgba(30, 30, 50, 0.9), rgba(50, 30, 70, 0.9)); border: 1px solid rgba(255, 0, 85, 0.3);">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <p class="mb-2">
+                                        <strong class="glow-cyan">Report ID:</strong> 
+                                        <span class="badge bg-primary">{{ report.id }}</span>
+                                    </p>
+                                    {% if report.post_id %}
+                                        <p class="mb-2">
+                                            <strong class="glow-pink">Post ID:</strong> 
+                                            <span class="text-warning">{{ report.post_id }}</span>
+                                        </p>
+                                    {% endif %}
+                                    {% if report.comment_id %}
+                                        <p class="mb-2">
+                                            <strong class="glow-pink">Comment ID:</strong> 
+                                            <span class="text-warning">{{ report.comment_id }}</span>
+                                        </p>
+                                    {% endif %}
+                                    <p class="mb-0 text-muted">
+                                        <small> Reported: {{ report.timestamp.strftime('%Y-%m-%d %H:%M') if report.timestamp else 'N/A' }}</small>
+                                    </p>
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    <form method="POST" action="{{ url_for('admin.delete_report', report_id=report.id) }}" style="display: inline;">
+                                        <button class="btn btn-danger btn-sm" type="submit" onclick="return confirm('Delete this report?')">
+                                             Delete Report
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted mb-0"> No reports found. All clear!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- All Users Section -->
+<div class="card shadow-lg">
+    <div class="card-body">
+        <h4 class="glow-text mb-4">👥 All Users ({{ users|length }})</h4>
+        
+        {% if users %}
+            <div class="row">
+                {% for user in users %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card h-100" style="background: linear-gradient(135deg, rgba(30, 30, 50, 0.9), rgba(50, 30, 70, 0.9));">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ url_for('static', filename='img/default-avatar.png') }}" 
+                                         alt="{{ user.username }} avatar" 
+                                         class="comment-avatar">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1 glow-cyan">{{ user.username }}</h6>
+                                        <p class="mb-0 text-muted" style="font-size: 0.85rem;">
+                                             {{ user.email }}
+                                        </p>
+                                        {% if user.is_admin %}
+                                            <span class="badge bg-warning mt-1"> Admin</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted mb-0">No users registered yet.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Admin Actions Section -->
+<div class="card mt-5 shadow-lg">
+    <div class="card-body text-center">
+        <h4 class="glow-text mb-4">⚡ Quick Actions</h4>
+        <div class="row justify-content-center">
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('posts.view_posts') }}" class="btn btn-primary w-100">
+                     View All Posts
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <button class="btn btn-success w-100" onclick="alert('Feature coming soon!')">
+                     View Analytics
+                </button>
+            </div>
+            <div class="col-md-3 mb-3">
+                <button class="btn btn-info w-100" onclick="alert('Feature coming soon!')">
+                     Settings
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-5 mb-4">
+    <a href="{{ url_for('posts.view_posts') }}" class="btn btn-outline-primary">
+         Back to Home
+    </a>
+</div>
+
+<style>
+.reports-list .card {
+    animation: slideIn 0.5s ease-out;
+    animation-fill-mode: both;
+}
+
+@keyframes slideIn {
+    from { 
+        opacity: 0; 
+        transform: translateX(-30px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateX(0); 
+    }
+}
+
+.reports-list .card:nth-child(1) { animation-delay: 0.1s; }
+.reports-list .card:nth-child(2) { animation-delay: 0.2s; }
+.reports-list .card:nth-child(3) { animation-delay: 0.3s; }
+.reports-list .card:nth-child(4) { animation-delay: 0.4s; }
+
+.badge {
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+</style>
+{% endblock %}

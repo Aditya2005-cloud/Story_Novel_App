@@ -1,0 +1,70 @@
+<div class="sidebar">
+    <div class="sidebar-section">
+        <h5 class="sidebar-title">
+            <span class="sidebar-icon"></span>
+            Follow System
+        </h5>
+        <div class="sidebar-content">
+            {% if current_user.is_authenticated %}
+                {% if users_to_follow %}
+                    {% for user in users_to_follow %}
+                    <div class="follow-item">
+                        <div class="follow-user-info">
+                            <img src="{{ url_for('static', filename='img/default-avatar.png') }}" 
+                                 alt="{{ user.username }} avatar" 
+                                 class="follow-avatar">
+                            <div class="follow-user-details">
+                                <strong class="follow-username">{{ user.username }}</strong>
+                                <small class="follow-stats">
+                                    <span>{{ user.follower_count }} followers</span>
+                                </small>
+                                {% if user.bio %}
+                                <p class="follow-bio">{{ user.bio[:50] }}{% if user.bio|length > 50 %}...{% endif %}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ url_for('follow.follow_user', user_id=user.id) }}" class="follow-form">
+                            <button type="submit" class="btn btn-follow btn-sm">
+                                <span>Follow</span>
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="sidebar-empty">No new users to follow at the moment.</p>
+                {% endif %}
+            {% else %}
+                <p class="sidebar-empty">Sign in to discover and follow new writers.</p>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm w-100">Login</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <div class="sidebar-section my-stories-section">
+        <h5 class="sidebar-title">
+            <span class="sidebar-icon"></span>
+            My Stories
+        </h5>
+        <div class="sidebar-content">
+            {% if my_recent_posts %}
+                {% for post in my_recent_posts %}
+                <div class="my-story-item">
+                    <div class="my-story-title">
+                        <a href="{{ url_for('posts.post_detail', post_id=post.id) }}">{{ post.title[:45] }}{% if post.title|length > 45 %}...{% endif %}</a>
+                    </div>
+                    <div class="my-story-meta">
+                        <span>{{ post.timestamp.strftime('%b %d') }}</span>
+                        <span>{{ post.likes }} likes</span>
+                        <span>{{ post.comments|length }} comments</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="sidebar-empty">You haven't published any stories yet.</p>
+                <a href="{{ url_for('posts.create_post') }}" class="btn btn-primary btn-sm w-100">Create Story</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>

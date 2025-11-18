@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Create Post - StoryVerse{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <div class="mb-4 text-center">
+            <h2 class="glow-text"> Share Your Story</h2>
+            <p class="text-muted mb-0">
+                Craft a new post and inspire the community with your words.
+            </p>
+        </div>
+
+        <div class="card shadow-lg create-post-card">
+            <div class="card-body p-4">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+
+                    <div class="mb-4">
+                        {{ form.title.label(class="form-label fw-semibold") }}
+                        {{ form.title(class="form-control form-control-lg") }}
+                        {% if form.title.errors %}
+                            <div class="text-danger mt-2">
+                                {% for error in form.title.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        {{ form.content.label(class="form-label fw-semibold") }}
+                        {{ form.content(class="form-control", style="min-height: 250px;") }}
+                        {% if form.content.errors %}
+                            <div class="text-danger mt-2">
+                                {% for error in form.content.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('posts.view_posts') }}" class="btn btn-outline-secondary">
+                            ⬅️ Cancel
+                        </a>
+                        {{ form.submit(class="btn btn-primary btn-lg") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.create-post-card {
+    background: rgba(20, 20, 40, 0.9);
+    border: 1px solid rgba(138, 43, 226, 0.25);
+    backdrop-filter: blur(6px);
+    animation: fadeInUp 0.5s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+{% endblock %}
+

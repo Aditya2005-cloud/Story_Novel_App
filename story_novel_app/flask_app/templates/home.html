@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+{% block title %}Home - StoryVerse{% endblock %}
+{% block content %}
+<div class="main-content-wrapper">
+    <div class="sidebar-container">
+        {% include 'sidebar.html' %}
+    </div>
+    <div class="content-container">
+        {% if not search_query and not showing_personal_feed %}
+        <!-- Featured Stories Carousel -->
+        {% if featured_posts %}
+        <div class="featured-carousel-wrapper mb-4">
+            <div id="featuredCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4000" data-bs-pause="hover">
+                <div class="carousel-indicators">
+                    {% for post in featured_posts %}
+                    <button type="button" data-bs-target="#featuredCarousel" data-bs-slide-to="{{ loop.index0 }}" 
+                            {% if loop.first %}class="active" aria-current="true"{% endif %} 
+                            aria-label="Slide {{ loop.index }}"></button>
+                    {% endfor %}
+                </div>
+                <div class="carousel-inner">
+                    {% for post in featured_posts %}
+                    <div class="carousel-item {% if loop.first %}active{% endif %}">
+                        <div class="featured-card">
+                            <div class="featured-content">
+                                <div class="featured-badge">Featured</div>
+                                <h2 class="featured-title">
+                                    <a href="{{ url_for('posts.post_detail', post_id=post.id) }}">{{ post.title }}</a>
+                                </h2>
+                                <p class="featured-author">{{ post.author.username }}</p>
+                                <p class="featured-preview">{{ post.content[:150] }}{% if post.content|length > 150 %}...{% endif %}</p>
+                                <div class="featured-stats">
+                                    <span class="featured-stat">{{ post.likes }} likes</span>
+                                    <span class="featured-stat">{{ post.comments|length }} comments</span>
+                                    <span class="featured-stat">{{ post.timestamp.strftime('%b %d, %Y') }}</span>
+                                </div>
+                                <a href="{{ url_for('posts.post_detail', post_id=post.id) }}" class="btn btn-featured">
+                                    Read Story
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Category Tabs -->
+        <div class="category-tabs mb-4">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {% if current_category == 'all' %}active{% endif %}" 
+                       href="{{ url_for('posts.view_posts', category='all') }}">
+                        All Stories
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {% if current_category == 'popular' %}active{% endif %}" 
+                       href="{{ url_for('posts.view_posts', category='popular') }}">
+                        Popular
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {% if current_category == 'recent' %}active{% endif %}" 
+                       href="{{ url_for('posts.view_posts', category='recent') }}">
+                        Recent
+                    </a>
+                </li>
+                {% if current_user.is_authenticated %}
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {% if current_category == 'following' %}active{% endif %}" 
+                       href="{{ url_for('posts.view_posts', category='following') }}">
+                        Following
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Page Header -->
+        <div class="text-center mb-5">
+            {% if search_query %}
+                <h2 class="mb-3 glow-text">Search Results</h2>
+                <p class="text-muted">
+                    Showing {{ posts|length }} result{% if posts|length != 1 %}s{% endif %} for 
+                    <span class="glow-cyan">"{{ search_query }}"</span>
+                </p>
+            {% elif showing_personal_feed %}
+                <h2 class="mb-3 glow-text">Your Stories</h2>
+                <p class="text-muted">Review and manage the posts you have authored.</p>
+            {% elif current_category == 'popular' %}
+                <h2 class="mb-3 glow-text">Popular Stories</h2>
+                <p class="text-muted">Most loved and discussed stories in the community</p>
+            {% elif current_category == 'recent' %}
+                <h2 class="mb-3 glow-text">Recent Stories</h2>
+                <p class="text-muted">Freshly published stories from our writers</p>
+            {% elif current_category == 'following' %}
+                <h2 class="mb-3 glow-text">Stories from Following</h2>
+                <p class="text-muted">Latest stories from writers you follow</p>
+            {% else %}
+                <h2 class="mb-3 glow-text">Latest Stories & Novels</h2>
+                <p class="text-muted">Explore the worlds created by our talented writers</p>
+            {% endif %}
+        </div>
+
+        {% if trending_posts %}
+        <div class="trending-center mb-5">
+            <div class="trending-center-header">
+                <div>
+                    <h3 class="mb-1 glow-text">Trending Stories</h3>
+                    <p class="text-muted mb-0">Stories readers can't stop talking about right now</p>
+                </div>
+                <a href="{{ url_for('posts.view_posts', category='popular') }}" class="btn btn-outline-primary btn-sm">
+                    View Popular Feed →
+                </a>
+            </div>
+            <div class="trending-grid">
+                {% for post in trending_posts %}
+                <div class="trending-highlight-card">
+                    <div class="trending-card-body">
+                        <div class="trending-card-meta">
+                            <span class="badge bg-light text-dark">Trend #{{ loop.index }}</span>
+                            <span class="trending-timestamp">{{ post.timestamp.strftime('%b %d, %Y') }}</span>
+                        </div>
+                        <h4 class="trending-title">
+                            <a href="{{ url_for('posts.post_detail', post_id=post.id) }}" class="trending-link">
+                                {{ post.title }}
+                            </a>
+                        </h4>
+                        <p class="trending-author">{{ post.author.username }}</p>
+                        <p class="trending-snippet">{{ post.content[:140] }}{% if post.content|length > 140 %}...{% endif %}</p>
+                        <div class="trending-stats-row">
+                            <span class="trending-stat">{{ post.likes }} likes</span>
+                            <span class="trending-stat">{{ post.comments|length }} comments</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Story Feed -->
+        <div class="story-feed">
+            {% for post in posts %}
+            <div class="story-card mb-4" data-post-id="{{ post.id }}">
+                <div class="story-card-body">
+                    <div class="story-header">
+                        <div class="story-author-info">
+                            <img src="{{ url_for('static', filename='img/default-avatar.png') }}" 
+                                 alt="{{ post.author.username }} avatar" 
+                                 class="story-avatar">
+                            <div class="story-author-details">
+                                <h4 class="story-title">
+                                    <a href="{{ url_for('posts.post_detail', post_id=post.id) }}" class="story-title-link">
+                                        {{ post.title }}
+                                    </a>
+                                </h4>
+                                <div class="story-meta">
+                                    <span class="story-author">{{ post.author.username }}</span>
+                                    <span class="story-separator">•</span>
+                                    <span class="story-date">{{ post.timestamp.strftime('%Y-%m-%d %H:%M') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="story-content">
+                        <p class="story-description">{{ post.content[:250] }}{% if post.content|length > 250 %}...{% endif %}</p>
+                    </div>
+
+                    {% if not showing_personal_feed and current_user.is_authenticated and post.viewer_comment %}
+                    <div class="viewer-comment mt-3">
+                        <strong>Your comment:</strong>
+                        <p class="mb-0">{{ post.viewer_comment.content }}</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="story-footer">
+                        <div class="story-actions">
+                            <form method="POST" action="{{ url_for('posts.toggle_post_like', post_id=post.id) }}" class="like-form d-inline">
+                                {{ post_like_form.hidden_tag() }}
+                                <button type="submit" class="btn btn-like btn-sm{% if post.liked %} btn-like-active{% endif %}">
+                                    <span class="like-icon">{% if post.liked %}❤{% else %}♡{% endif %}</span>
+                                    <span>{{ post.likes }}</span>
+                                </button>
+                            </form>
+                            <span class="story-comment-count">{{ post.comments|length }} Comments</span>
+                        </div>
+                        <div class="story-buttons">
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-sm btn-share"
+                                    data-share-title="{{ post.title }}"
+                                    data-share-url="{{ url_for('posts.post_detail', post_id=post.id, _external=True) }}">
+                                Share
+                            </button>
+                            <a href="{{ url_for('posts.post_detail', post_id=post.id) }}" class="btn btn-primary btn-sm">
+                                Read More
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="story-card text-center py-5">
+                <div class="story-card-body">
+                    {% if showing_personal_feed %}
+                        <h3 class="glow-text mb-3">No Stories Yet</h3>
+                        <p class="text-muted mb-4">You haven't published any stories. Start writing to see them here.</p>
+                        <a href="{{ url_for('posts.create_post') }}" class="btn btn-primary btn-lg">
+                            Create Your First Story
+                        </a>
+                    {% elif search_query %}
+                        <h3 class="glow-text mb-3">No Stories Found</h3>
+                        <p class="text-muted mb-4">
+                            We couldn't find any stories matching
+                            <span class="glow-cyan">"{{ search_query }}"</span>.
+                        </p>
+                        <a href="{{ url_for('posts.view_posts') }}" class="btn btn-outline-primary">
+                            ← Back to All Stories
+                        </a>
+                    {% elif current_category == 'following' %}
+                        <h3 class="glow-text mb-3">No Stories from Following</h3>
+                        <p class="text-muted mb-4">Start following writers to see their stories here!</p>
+                        <a href="{{ url_for('posts.view_posts', category='all') }}" class="btn btn-outline-primary">
+                            Explore All Stories
+                        </a>
+                    {% else %}
+                        <h3 class="glow-text mb-3">No Stories Yet</h3>
+                        <p class="text-muted mb-4">Be the first to share your creative masterpiece!</p>
+                        {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('posts.create_post') }}" class="btn btn-primary btn-lg">
+                            Create Your First Story
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+                            Join StoryVerse
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if posts and not showing_personal_feed and not search_query %}
+        <div class="text-center mt-4">
+            <p class="text-muted glow-cyan">More stories loading soon...</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,702 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.title }} - StoryVerse{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('posts.view_posts') }}" class="btn btn-sm btn-outline-primary">
+        ← Back to All Stories
+    </a>
+</div>
+
+<div class="card mb-4 shadow-lg post-detail-card">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center mb-4">
+            <img src="{{ url_for('static', filename='img/default-avatar.png') }}" 
+                 alt="{{ post.author.username }} avatar" 
+                 class="user-avatar">
+            <div class="flex-grow-1">
+                <h2 class="mb-2 glow-text">{{ post.title }}</h2>
+                <p class="text-muted mb-0">
+                    <span class="glow-cyan"> By {{ post.author.username }}</span>
+                    <span class="mx-2">|</span>
+                    <span> {{ post.timestamp.strftime('%B %d, %Y at %H:%M') }}</span>
+                </p>
+            </div>
+        </div>
+        <hr class="my-4" style="border-color: rgba(138, 43, 226, 0.3);">
+        <div class="post-content">
+            <p style="white-space: pre-wrap; line-height: 1.8; font-size: 1.05rem;">{{ post.content }}</p>
+        </div>
+        <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
+            <form method="POST" action="{{ url_for('posts.toggle_post_like', post_id=post.id) }}" class="like-form d-inline">
+                {{ post_like_form.hidden_tag() }}
+                <button type="submit" class="btn btn-like{% if post.liked %} btn-like-active{% endif %}">
+                    <span class="like-icon">{% if post.liked %}❤{% else %}♡{% endif %}</span>
+                    <span>{{ post.likes }}</span>
+                </button>
+            </form>
+            <span class="text-muted fw-semibold">{{ post.comments|length }} Comments</span>
+            <button type="button"
+                    class="btn btn-outline-primary btn-sm btn-share"
+                    data-share-title="{{ post.title }}"
+                    data-share-url="{{ request.url }}">
+                Share
+            </button>
+            {% if current_user.is_authenticated and current_user.user_id != post.author.id %}
+            <button type="button" class="btn btn-outline-danger btn-sm" id="openReportPopupBtn">
+                Report
+            </button>
+            {% endif %}
+            {% if current_user.is_authenticated and current_user.user_id == post.author.id %}
+            <form method="POST" action="{{ url_for('posts.delete_post_route', post_id=post.id) }}" class="d-inline ms-auto">
+                {{ post_delete_form.hidden_tag() }}
+                {{ post_delete_form.submit(class="btn btn-danger btn-sm") }}
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Report Popup Modal -->
+<div id="reportPopupOverlay" style="display:none;">
+  <div id="reportPopupModal" class="card">
+    <h4 class="mb-3 glow-text">Report Content</h4>
+    <div class="mb-3 text-muted" style="font-size: 0.98rem;">Select the reason why you are reporting this content:</div>
+    <form id="reportForm">
+      <div id="reportReasonList">
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Plagiarism / Copyright Violation</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Copied someone else’s story, chapter, or text without permission.</div>
+          <input type="radio" name="report_reason" value="plagiarism" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">NSFW / Explicit Content Without Warning</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Contains sexual, violent, or graphic content without proper warnings.</div>
+          <input type="radio" name="report_reason" value="nsfw" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Harassment / Abusive Language</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Includes insults, bullying, hate speech, or targeted harassment.</div>
+          <input type="radio" name="report_reason" value="harassment" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Spam / Irrelevant Content</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Promotions, repeated posts, ads, or low-effort unrelated content.</div>
+          <input type="radio" name="report_reason" value="spam" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Misleading or Fake Content</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Wrong chapter text, clickbait, impersonation, or pretending to be someone else.</div>
+          <input type="radio" name="report_reason" value="misleading" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Sensitive / Triggering Content Without Disclaimer</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Self-harm, suicide, trauma, or sensitive topics without warnings.</div>
+          <input type="radio" name="report_reason" value="sensitive" class="form-check-input">
+        </div>
+      </div>
+      <div class="text-end mt-4">
+        <button type="button" class="btn btn-outline-secondary btn-sm me-2" id="closeReportPopupBtn">Cancel</button>
+        <button type="submit" class="btn btn-danger btn-sm">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Comment Section -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-body">
+        <h4 class="mb-4 glow-text">Comments ({{ post.comments|length }})</h4>
+        
+        {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('comments.add_comment', post_id=post.id) }}" class="mb-4">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                {{ form.content.label(class="form-label") }}
+                {{ form.content(class="form-control", rows=4, placeholder="Share your thoughts on this story...") }}
+            </div>
+            <div class="d-flex justify-content-end">
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+        <hr style="border-color: rgba(138, 43, 226, 0.3);">
+        {% else %}
+        <div class="alert alert-info mb-4">
+            <p class="mb-0">
+                 <a href="{{ url_for('auth.login') }}" class="alert-link">Login</a> or 
+                <a href="{{ url_for('auth.register') }}" class="alert-link">Register</a> 
+                to leave a comment
+            </p>
+        </div>
+        {% endif %}
+
+        <!-- Comments List -->
+        <div class="comments-list">
+            {% for comment in post.comments %}
+                <div class="d-flex align-items-start mb-3 comment-item" data-comment-id="{{ comment.id }}">
+                    <img src="{{ url_for('static', filename='img/default-avatar.png') }}" 
+                         alt="{{ comment.user.username }} avatar" 
+                         class="comment-avatar">
+                    <div class="comment-body flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <strong class="glow-cyan">{{ comment.user.username }}</strong>
+                            <small class="text-muted">{{ comment.timestamp.strftime('%Y-%m-%d %H:%M') if comment.timestamp else 'Just now' }}</small>
+                        </div>
+                        <p class="mb-0" style="line-height: 1.6;">{{ comment.content }}</p>
+                        <div class="d-flex align-items-center justify-content-between mt-3 flex-wrap">
+                            <div class="d-flex align-items-center gap-2">
+                                <form method="POST" action="{{ url_for('comments.toggle_like', comment_id=comment.id) }}" class="comment-like-form d-inline">
+                                    {{ comment_like_form.hidden_tag() }}
+                                    <button type="submit" class="btn btn-like btn-sm{% if comment.liked %} btn-like-active{% endif %}">
+                                        <span class="like-icon">{% if comment.liked %}❤{% else %}♡{% endif %}</span>
+                                        <span>{{ comment.likes }}</span>
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 ms-auto">
+                                {% if current_user.is_authenticated and comment.user.id != current_user.user_id %}
+                                <button type="button" class="btn btn-outline-danger btn-sm open-comment-report-btn" data-comment-id="{{ comment.id }}">
+                                    Report
+                                </button>
+                                {% endif %}
+                                {% if current_user.is_authenticated and comment.user.id == current_user.user_id %}
+                                <form method="POST" action="{{ url_for('comments.delete_comment', comment_id=comment.id) }}" class="d-inline">
+                                    {{ comment_delete_form.hidden_tag() }}
+                                    {{ comment_delete_form.submit(class="btn btn-outline-danger btn-sm") }}
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0"> No comments yet. Be the first to share your thoughts!</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Comment Report Popup Modal -->
+<div id="commentReportPopupOverlay" style="display:none;">
+  <div id="commentReportPopupModal" class="card">
+    <h4 class="mb-3 glow-text">Report Comment</h4>
+    <div class="mb-3 text-muted" style="font-size: 0.98rem;">Select the reason for reporting this comment:</div>
+    <form id="commentReportForm">
+      <input type="hidden" name="comment_id" id="reportingCommentId">
+      <div id="commentReportReasonList">
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Plagiarism / Copyright Violation</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Copied someone else’s story, chapter, or text without permission.</div>
+          <input type="radio" name="comment_report_reason" value="plagiarism" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">NSFW / Explicit Content Without Warning</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Contains sexual, violent, or graphic content without proper warnings.</div>
+          <input type="radio" name="comment_report_reason" value="nsfw" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Harassment / Abusive Language</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Includes insults, bullying, hate speech, or targeted harassment.</div>
+          <input type="radio" name="comment_report_reason" value="harassment" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Spam / Irrelevant Content</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Promotions, repeated posts, ads, or low-effort unrelated content.</div>
+          <input type="radio" name="comment_report_reason" value="spam" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Misleading or Fake Content</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Wrong chapter text, clickbait, impersonation, or pretending to be someone else.</div>
+          <input type="radio" name="comment_report_reason" value="misleading" class="form-check-input">
+        </div>
+        <div class="report-reason-select">
+          <label class="fw-bold" style="font-size:1rem;">Sensitive / Triggering Content Without Disclaimer</label>
+          <div class="text-muted mb-3" style="font-size:0.97rem;">Self-harm, suicide, trauma, or sensitive topics without warnings.</div>
+          <input type="radio" name="comment_report_reason" value="sensitive" class="form-check-input">
+        </div>
+      </div>
+      <div class="text-end mt-4">
+        <button type="button" class="btn btn-outline-secondary btn-sm me-2" id="closeCommentReportPopupBtn">Cancel</button>
+        <button type="submit" class="btn btn-danger btn-sm">Submit Report</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="text-center mt-4 mb-5">
+    <a href="{{ url_for('posts.view_posts') }}" class="btn btn-outline-primary">
+         Return to Home
+    </a>
+</div>
+
+<style>
+.post-content {
+    animation: fadeIn 1s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.comment-item {
+    animation: slideIn 0.5s ease-out;
+    animation-fill-mode: both;
+}
+
+@keyframes slideIn {
+    from { 
+        opacity: 0; 
+        transform: translateX(-30px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateX(0); 
+    }
+}
+
+.comment-item:nth-child(1) { animation-delay: 0.1s; }
+.comment-item:nth-child(2) { animation-delay: 0.2s; }
+.comment-item:nth-child(3) { animation-delay: 0.3s; }
+.comment-item:nth-child(4) { animation-delay: 0.4s; }
+.comment-item:nth-child(5) { animation-delay: 0.5s; }
+#reportPopupOverlay {
+  position: fixed;
+  z-index: 9999;
+  left: 0; top: 0; width: 100vw; height: 100vh;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.2s;
+  opacity: 0;
+  backdrop-filter: blur(4px);
+}
+#reportPopupModal {
+  width: 96vw;
+  max-width: 430px;
+  box-shadow: 0 22px 40px -24px rgba(15, 23, 42, 0.25);
+  border-radius: 20px;
+  padding: 2.3rem 2rem 2rem 2rem;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-family: 'Inter', sans-serif;
+  background: #ffffff;
+  animation: popupFadeIn 0.3s ease-out;
+  color: #1f2933;
+}
+@keyframes popupFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+#reportPopupModal h4 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  color: #1b1f27;
+  font-size: 1.5rem;
+}
+#reportReasonList {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-bottom: 0.7rem;
+  padding-right: 3px;
+}
+#reportReasonList::-webkit-scrollbar {
+  width: 8px;
+}
+#reportReasonList::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 10px;
+}
+#reportReasonList::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #0ea5e9, #2563eb);
+  border-radius: 10px;
+}
+.report-reason-select {
+  margin-bottom: 1rem;
+  padding: 0.8rem;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f8fafc;
+  transition: all 0.2s ease;
+}
+.report-reason-select:hover {
+  background: rgba(14, 165, 233, 0.08);
+  border-color: rgba(14, 165, 233, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px -8px rgba(14, 165, 233, 0.2);
+}
+.report-reason-select input[type="radio"] {
+  margin-top: 0.5rem;
+  cursor: pointer;
+  accent-color: #0ea5e9;
+}
+.report-reason-select input[type="radio"]:checked {
+  accent-color: #2563eb;
+}
+.report-reason-select label {
+  cursor: pointer;
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+  color: #1b1f27;
+  font-size: 1rem;
+}
+.report-reason-select .text-muted {
+  color: #64748b !important;
+  font-size: 0.97rem;
+}
+/* Dark theme support for report popup */
+body.theme-dark #reportPopupOverlay {
+  background: rgba(2, 6, 23, 0.75);
+}
+body.theme-dark #reportPopupModal {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: 0 20px 45px -25px rgba(2, 6, 23, 0.8);
+  color: #cdeafe;
+}
+body.theme-dark #reportPopupModal h4 {
+  color: #cdeafe;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+body.theme-dark .report-reason-select {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+body.theme-dark .report-reason-select:hover {
+  background: rgba(14, 165, 233, 0.15);
+  border-color: rgba(14, 165, 233, 0.4);
+}
+body.theme-dark .report-reason-select label {
+  color: #cdeafe;
+  text-shadow: 0 0 6px rgba(56, 189, 248, 0.25);
+}
+body.theme-dark .report-reason-select .text-muted {
+  color: #94a3b8 !important;
+}
+/* Custom notification toast */
+.report-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10000;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 22px 40px -24px rgba(15, 23, 42, 0.25);
+  min-width: 320px;
+  max-width: 400px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  animation: slideInRight 0.4s ease-out;
+  font-family: 'Inter', sans-serif;
+}
+.report-notification.success {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(5, 150, 105, 0.12));
+  border-color: rgba(16, 185, 129, 0.3);
+}
+.report-notification.error {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(220, 38, 38, 0.12));
+  border-color: rgba(239, 68, 68, 0.3);
+}
+.report-notification-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+.report-notification.success .report-notification-icon {
+  color: #059669;
+}
+.report-notification.error .report-notification-icon {
+  color: #dc2626;
+}
+.report-notification-content {
+  flex: 1;
+}
+.report-notification-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #1b1f27;
+  margin-bottom: 0.25rem;
+  font-family: 'Inter', sans-serif;
+}
+.report-notification-message {
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.5;
+}
+.report-notification-close {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  color: #64748b;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+.report-notification-close:hover {
+  background: rgba(15, 23, 42, 0.08);
+  color: #1b1f27;
+}
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes slideOutRight {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+/* Dark theme for notifications */
+body.theme-dark .report-notification {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: 0 20px 45px -25px rgba(2, 6, 23, 0.8);
+}
+body.theme-dark .report-notification.success {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.15));
+  border-color: rgba(16, 185, 129, 0.4);
+}
+body.theme-dark .report-notification.error {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(220, 38, 38, 0.15));
+  border-color: rgba(239, 68, 68, 0.4);
+}
+body.theme-dark .report-notification-title {
+  color: #cdeafe;
+  text-shadow: 0 0 6px rgba(56, 189, 248, 0.25);
+}
+body.theme-dark .report-notification-message {
+  color: #94a3b8;
+}
+body.theme-dark .report-notification.success .report-notification-icon {
+  color: #10b981;
+  text-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+}
+body.theme-dark .report-notification.error .report-notification-icon {
+  color: #ef4444;
+  text-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+}
+body.theme-dark .report-notification-close {
+  color: #94a3b8;
+}
+body.theme-dark .report-notification-close:hover {
+  background: rgba(148, 163, 184, 0.2);
+  color: #cdeafe;
+}
+#commentReportPopupOverlay {
+  position: fixed;
+  z-index: 9999;
+  left: 0; top: 0; width: 100vw; height: 100vh;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(4px);
+  opacity: 0;
+}
+#commentReportPopupModal {
+  width: 96vw;
+  max-width: 430px;
+  box-shadow: 0 22px 40px -24px rgba(15, 23, 42, 0.25);
+  border-radius: 20px;
+  padding: 2.3rem 2rem 2rem 2rem;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-family: 'Inter', sans-serif;
+  background: #ffffff;
+  animation: popupFadeIn 0.3s ease-out;
+  color: #1f2933;
+}
+#commentReportPopupModal h4 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  color: #1b1f27;
+  font-size: 1.5rem;
+}
+#commentReportReasonList {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-bottom: 0.7rem;
+  padding-right: 3px;
+}
+#commentReportReasonList::-webkit-scrollbar {
+  width: 8px;
+}
+#commentReportReasonList::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.05);
+  border-radius: 10px;
+}
+#commentReportReasonList::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #0ea5e9, #2563eb);
+  border-radius: 10px;
+}
+/* Dark theme support for comment report popup */
+body.theme-dark #commentReportPopupOverlay {
+  background: rgba(2, 6, 23, 0.75);
+}
+body.theme-dark #commentReportPopupModal {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: 0 20px 45px -25px rgba(2, 6, 23, 0.8);
+  color: #cdeafe;
+}
+body.theme-dark #commentReportPopupModal h4 {
+  color: #cdeafe;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+}
+</style>
+<script>
+// Function to show custom notification
+function showNotification(type, title, message) {
+  // Remove existing notifications
+  const existingNotifications = document.querySelectorAll('.report-notification');
+  existingNotifications.forEach(notif => {
+    notif.style.animation = 'slideOutRight 0.3s ease-out';
+    setTimeout(() => notif.remove(), 300);
+  });
+
+  // Create notification element
+  const notification = document.createElement('div');
+  notification.className = `report-notification ${type}`;
+  
+  const icon = type === 'success' ? '✓' : '!';
+  
+  notification.innerHTML = `
+    <div class="report-notification-icon">${icon}</div>
+    <div class="report-notification-content">
+      <div class="report-notification-title">${title}</div>
+      <div class="report-notification-message">${message}</div>
+    </div>
+    <button class="report-notification-close" aria-label="Close">×</button>
+  `;
+  
+  document.body.appendChild(notification);
+  
+  // Close button functionality
+  const closeBtn = notification.querySelector('.report-notification-close');
+  closeBtn.addEventListener('click', () => {
+    notification.style.animation = 'slideOutRight 0.3s ease-out';
+    setTimeout(() => notification.remove(), 300);
+  });
+  
+  // Auto-remove after 5 seconds
+  setTimeout(() => {
+    if (notification.parentNode) {
+      notification.style.animation = 'slideOutRight 0.3s ease-out';
+      setTimeout(() => notification.remove(), 300);
+    }
+  }, 5000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const openReportBtn = document.getElementById('openReportPopupBtn');
+  const overlay = document.getElementById('reportPopupOverlay');
+  const closeReportBtn = document.getElementById('closeReportPopupBtn');
+  const form = document.getElementById('reportForm');
+
+  if (openReportBtn) {
+    openReportBtn.addEventListener('click', function() {
+      overlay.style.display = 'flex';
+      document.body.style.overflow = 'hidden'; // Prevent background scrolling
+      setTimeout(() => overlay.style.opacity = '1', 10);
+    });
+  }
+  if (closeReportBtn) {
+    closeReportBtn.addEventListener('click', function() {
+      overlay.style.opacity = '0';
+      document.body.style.overflow = ''; // Restore scrolling
+      setTimeout(() => overlay.style.display = 'none', 210);
+    });
+  }
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) {
+      overlay.style.opacity = '0';
+      document.body.style.overflow = ''; // Restore scrolling
+      setTimeout(() => overlay.style.display = 'none', 210);
+    }
+  });
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const selected = form.querySelector('input[name="report_reason"]:checked');
+    if (!selected) { 
+      showNotification('error', 'Selection Required', 'Please select a report reason.');
+      return; 
+    }
+    // TODO: send to backend here
+    overlay.style.opacity = '0';
+    document.body.style.overflow = ''; // Restore scrolling
+    setTimeout(() => overlay.style.display = 'none', 210);
+    showNotification('success', 'Report Submitted', 'Thank you for helping us keep the community safe!');
+  });
+
+  // Comment report popup logic
+  const openBtns = document.querySelectorAll('.open-comment-report-btn');
+  const commentReportOverlay = document.getElementById('commentReportPopupOverlay');
+  const commentReportModal = document.getElementById('commentReportPopupModal');
+  const closeCommentReportBtn = document.getElementById('closeCommentReportPopupBtn');
+  const commentReportForm = document.getElementById('commentReportForm');
+  const commentInputId = document.getElementById('reportingCommentId');
+  let lastScrollY = 0;
+
+  openBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      commentInputId.value = btn.getAttribute('data-comment-id');
+      commentReportOverlay.style.display = 'flex';
+      document.body.style.overflow = 'hidden'; // Prevent background scrolling
+      setTimeout(() => commentReportOverlay.style.opacity = '1', 10);
+    });
+  });
+  if (closeCommentReportBtn) {
+    closeCommentReportBtn.addEventListener('click', function() {
+      commentReportOverlay.style.opacity = '0';
+      document.body.style.overflow = ''; // Restore scrolling
+      setTimeout(() => commentReportOverlay.style.display = 'none', 210);
+      commentReportForm.reset();
+    });
+  }
+  commentReportOverlay.addEventListener('click', function(e) {
+    if (e.target === commentReportOverlay) {
+      commentReportOverlay.style.opacity = '0';
+      document.body.style.overflow = ''; // Restore scrolling
+      setTimeout(() => commentReportOverlay.style.display = 'none', 210);
+      commentReportForm.reset();
+    }
+  });
+  commentReportForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const selected = commentReportForm.querySelector('input[name="comment_report_reason"]:checked');
+    if (!selected) { 
+      showNotification('error', 'Selection Required', 'Please select a report reason.');
+      return; 
+    }
+    commentReportOverlay.style.opacity = '0';
+    document.body.style.overflow = ''; // Restore scrolling
+    setTimeout(() => commentReportOverlay.style.display = 'none', 210);
+    commentReportForm.reset();
+    showNotification('success', 'Report Submitted', 'Thank you for helping us keep the community safe!');
+  });
+});
+</script>
+{% endblock %}
